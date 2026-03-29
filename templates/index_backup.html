@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blink-To-Speak Enhanced</title>
+
+<link href="https://fonts.googleapis.com/css?family=Montserrat:400,600&family=JetBrains+Mono:400,600" rel="stylesheet">
+
+<style>
+
+body{
+    margin:0;
+    font-family:'Montserrat',sans-serif;
+    background:linear-gradient(135deg,#1e3c72,#2a5298);
+    color:white;
+    background-attachment: fixed;
+    padding: 0;
+    overflow: hidden;
+}
+
+.container{
+    display:flex;
+    height:100vh;
+    width: 100%;
+    gap: 0;
+}
+
+/* LEFT SIDE VIDEO */
+.left{
+    flex:1.5;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    background:#111;
+    position: relative;
+    padding: 20px;
+}
+
+.left img{
+    width:100%;
+    max-height:100%;
+    border-radius:15px;
+    box-shadow:0 0 20px rgba(0,0,0,0.5);
+    object-fit: contain;
+}
+
+.video-info{
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    font-size:11px;
+    opacity:0.8;
+    max-width: 350px;
+    background: rgba(0,0,0,0.7);
+    padding: 12px;
+    border-radius: 8px;
+}
+
+/* RIGHT SIDE PANEL */
+.right{
+    flex:1;
+    padding:20px;
+    background:linear-gradient(180deg, #0f172a 0%, #1a2447 100%);
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-start;
+    overflow-y: auto;
+    min-width: 380px;
+    gap: 15px;
+}
+
+.title{
+    font-size:32px;
+    font-weight:600;
+    margin-bottom:10px;
+    background: linear-gradient(135deg, #38bdf8, #06b6d4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.section{
+    margin-bottom:0;
+    padding: 15px;
+    background: rgba(30, 41, 59, 0.7);
+    border-radius: 12px;
+    border-left: 4px solid #38bdf8;
+    flex-shrink: 0;
+}
+
+.section.morse-section{
+    border-left-color: #fbbf24;
+    background: rgba(45, 35, 0, 0.5);
+}
+
+.section.morse-section .section-title{
+    color: #fbbf24;
+}
+
+.section.suggestions-section{
+    border-left-color: #10b981;
+    background: rgba(10, 50, 30, 0.5);
+}
+
+.section.suggestions-section .section-title{
+    color: #10b981;
+}
+
+.section-title{
+    font-size:12px;
+    font-weight:600;
+    text-transform: uppercase;
+    opacity:0.9;
+    margin-bottom:8px;
+    color: #38bdf8;
+    letter-spacing: 0.5px;
+}
+
+.info{
+    font-size:12px;
+    opacity:0.8;
+    margin-bottom:6px;
+    line-height: 1.4;
+}
+
+.display{
+    padding:12px 15px;
+    background:#1e293b;
+    border-radius:12px;
+    border: 2px solid #38bdf8;
+    min-height: 60px;
+    word-wrap: break-word;
+    word-break: break-all;
+}
+
+#typed-text{
+    font-size:20px;
+    color: #38bdf8;
+    font-weight: bold;
+    min-height: 25px;
+}
+
+#morse-display{
+    font-size:16px;
+    margin-top:10px;
+    color: #fbbf24;
+    font-family: 'Courier New', monospace;
+    min-height: 20px;
+}
+
+/* SUGGESTIONS PANEL */
+.suggestions-panel{
+    background: rgba(15, 23, 42, 0.8);
+    border: 2px solid #10b981;
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 20px;
+}
+
+.suggestions-grid{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.suggestion-btn{
+    padding: 10px;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.3s;
+    font-weight: 600;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.suggestion-btn:hover{
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(16, 185, 129, 0.4);
+    background: linear-gradient(135deg, #059669, #047857);
+}
+
+.suggestion-btn.active{
+    background: linear-gradient(135deg, #06b6d4, #0891b2);
+    box-shadow: 0 5px 20px rgba(6, 182, 212, 0.6);
+}
+
+/* BLINK GUIDE */
+.blink-guide{
+    background: rgba(20, 30, 48, 0.9);
+    border: 1px solid #64748b;
+    border-radius: 12px;
+    padding: 15px;
+    font-size: 12px;
+}
+
+.blink-guide-item{
+    display: flex;
+    margin-bottom: 10px;
+    align-items: center;
+}
+
+.blink-icon{
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #38bdf8, #06b6d4);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 12px;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.blink-description{
+    flex: 1;
+}
+
+.blink-action{
+    font-weight: 600;
+    color: #38bdf8;
+}
+
+/* CONTROLS */
+.controls{
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.btn{
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.3s;
+    font-size: 12px;
+}
+
+.btn-clear{
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: white;
+}
+
+.btn-clear:hover{
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(239, 68, 68, 0.4);
+}
+
+/* SOS ALERT */
+.sos-indicator{
+    display: none;
+    padding: 15px;
+    background: linear-gradient(135deg, #dc2626, #991b1b);
+    border-radius: 12px;
+    border: 2px solid #ef4444;
+    text-align: center;
+    animation: pulse 1s infinite;
+    margin-bottom: 15px;
+}
+
+.sos-indicator.active{
+    display: block;
+}
+
+.sos-text{
+    font-size: 18px;
+    font-weight: bold;
+    color: #fef2f2;
+    text-shadow: 0 0 10px rgba(239, 68, 68, 0.8);
+}
+
+@keyframes pulse{
+    0%, 100%{
+        opacity: 1;
+    }
+    50%{
+        opacity: 0.7;
+    }
+}
+
+@keyframes blink{
+    0%, 100%{
+        box-shadow: 0 0 20px rgba(239, 68, 68, 0.8);
+    }
+    50%{
+        box-shadow: 0 0 5px rgba(239, 68, 68, 0.3);
+    }
+}
+
+/* Scrollbar styling */
+.right::-webkit-scrollbar{
+    width: 8px;
+}
+
+.right::-webkit-scrollbar-track{
+    background: rgba(30, 41, 59, 0.5);
+}
+
+.right::-webkit-scrollbar-thumb{
+    background: #38bdf8;
+    border-radius: 4px;
+}
+
+.right::-webkit-scrollbar-thumb:hover{
+    background: #06b6d4;
+}
+
+/* Responsive */
+@media (max-width: 1200px){
+    .container{
+        flex-direction: column;
+    }
+    
+    .left{
+        min-height: 50%;
+    }
+    
+    .right{
+        min-height: 50%;
+        min-width: 100%;
+    }
+}
+
+</style>
+
+<script src="http://code.jquery.com/jquery-latest.js"></script>
+
+<script>
+$(document).ready(function(){
+    // Connect to server-sent events
+    if(!!window.EventSource){
+        var source = new EventSource('/data_stream');
+        
+        source.onmessage = function(e){
+            try{
+                var data = JSON.parse(e.data);
+                
+                // Update typed text
+                $('#typed-text').text(data.typed_text || '(typing...)');
+                
+                // Update morse code
+                $('#morse-display').text(data.morse || 'waiting for blinks...');
+                
+                // Update final text
+                $('#final-text').text(data.final || '(no text yet)');
+                
+                // Update suggestions
+                updateSuggestions(data.suggestions || []);
+                
+                // Update SOS indicator
+                if(data.sos_active){
+                    $('.sos-indicator').addClass('active');
+                } else {
+                    $('.sos-indicator').removeClass('active');
+                }
+            } catch(err){
+                console.error('Error parsing data:', err);
+            }
+        };
+        
+        source.onerror = function(e){
+            console.error('EventSource error:', e);
+        };
+    }
+    
+    // Update suggestions display
+    function updateSuggestions(suggestions){
+        var html = '';
+        if(suggestions && suggestions.length > 0){
+            for(var i = 0; i < Math.min(suggestions.length, 8); i++){
+                html += '<button class="suggestion-btn" onclick="selectSuggestion(' + i + ')" title="' + suggestions[i] + '">' + suggestions[i] + '</button>';
+            }
+        } else {
+            html = '<div style="opacity: 0.5; padding: 10px; text-align: center;">No suggestions available</div>';
+        }
+        $('#suggestions-container').html(html);
+    }
+    
+    // Select suggestion
+    window.selectSuggestion = function(index){
+        $.post('/select_suggestion/' + index, function(data){
+            if(data.status === 'success'){
+                console.log('Selected:', data.selected);
+            }
+        });
+    };
+    
+    // Clear text
+    $('#clear-btn').click(function(){
+        $.post('/clear_text', function(data){
+            if(data.status === 'success'){
+                $('#typed-text').text('(cleared)');
+                $('#morse-display').text('');
+                $('#suggestions-container').html('');
+            }
+        });
+    });
+});
+</script>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- LEFT VIDEO AREA -->
+    <div class="left">
+        <img src="{{ url_for('video_feed') }}" id="video-frame">
+        <div class="video-info">
+            <p class="info">
+                <strong>Blink Instructions:</strong><br>
+                • Quick blink = Dot (•)<br>
+                • Slow blink = Dash (–)<br>
+                • Long blink = Space<br>
+                • Extra long = Delete
+            </p>
+            <p class="info">
+                🆘 Rotate eyes 3 times in a circle to trigger SOS alarm
+            </p>
+        </div>
+    </div>
+
+    <!-- RIGHT CONTROL PANEL -->
+    <div class="right">
+        <div class="title">📱 Blink-To-Speak</div>
+        
+        <!-- SOS Alert -->
+        <div class="sos-indicator" id="sos-alert">
+            <div class="sos-text">🚨 SOS ALARM ACTIVE 🚨</div>
+        </div>
+        
+        <!-- Current Text Display -->
+        <div class="section">
+            <div class="section-title">📝 Typed Text</div>
+            <div class="display">
+                <div id="typed-text">(waiting for input)</div>
+            </div>
+        </div>
+        
+        <!-- Morse Display -->
+        <div class="section">
+            <div class="section-title">📡 Morse Code</div>
+            <div class="display">
+                <div id="morse-display">wait for blinks...</div>
+            </div>
+        </div>
+        
+        <!-- Final Text -->
+        <div class="section">
+            <div class="section-title">✅ Final Output</div>
+            <div class="display">
+                <div id="final-text">(no output yet)</div>
+            </div>
+        </div>
+        
+        <!-- Suggestions Panel -->
+        <div class="section suggestions-panel">
+            <div class="section-title">💡 Word Suggestions</div>
+            <div class="suggestions-grid" id="suggestions-container">
+                <div style="grid-column: 1/-1; opacity: 0.5; text-align: center; padding: 10px;">
+                    Loading suggestions...
+                </div>
+            </div>
+        </div>
+        
+        <!-- Blink Guide -->
+        <div class="section blink-guide">
+            <div class="section-title">👁️ Quick Guide</div>
+            
+            <div class="blink-guide-item">
+                <div class="blink-icon">.</div>
+                <div class="blink-description">
+                    <div class="blink-action">Quick Blink</div>
+                    <div>Creates a DOT (•)</div>
+                </div>
+            </div>
+            
+            <div class="blink-guide-item">
+                <div class="blink-icon">–</div>
+                <div class="blink-description">
+                    <div class="blink-action">Slow Blink</div>
+                    <div>Creates a DASH (–)</div>
+                </div>
+            </div>
+            
+            <div class="blink-guide-item">
+                <div class="blink-icon">→</div>
+                <div class="blink-description">
+                    <div class="blink-action">Long Blink</div>
+                    <div>Adds SPACE between words</div>
+                </div>
+            </div>
+            
+            <div class="blink-guide-item">
+                <div class="blink-icon">⌫</div>
+                <div class="blink-description">
+                    <div class="blink-action">Extra Long</div>
+                    <div>DELETE last character</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Controls -->
+        <div class="controls">
+            <button class="btn btn-clear" id="clear-btn">🗑️ Clear All</button>
+        </div>
+        
+        <div class="info" style="margin-top: 20px; text-align: center; opacity: 0.6;">
+            <strong>Blink-To-Speak Enhanced Edition</strong><br>
+            Communicate through eye blinking and gaze tracking
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

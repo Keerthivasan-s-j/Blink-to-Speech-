@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blink-To-Speak Enhanced</title>
+<link href="https://fonts.googleapis.com/css?family=Montserrat:400,600&family=JetBrains+Mono:400,600" rel="stylesheet">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Montserrat', sans-serif;
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    color: white;
+    background-attachment: fixed;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.container {
+    display: flex;
+    height: 100vh;
+    gap: 0;
+}
+
+/* LEFT SIDE VIDEO */
+.left {
+    flex: 1.5;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    background: #111;
+    position: relative;
+    padding: 15px;
+    overflow: hidden;
+}
+
+.video-wrapper {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #000;
+}
+
+.left img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 12px;
+}
+
+.video-info {
+    position: absolute;
+    bottom: 15px;
+    left: 15px;
+    font-size: 11px;
+    background: rgba(0, 0, 0, 0.85);
+    padding: 12px 15px;
+    border-radius: 10px;
+    backdrop-filter: blur(5px);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    max-width: 320px;
+    line-height: 1.5;
+}
+
+.video-info p {
+    margin: 5px 0;
+}
+
+.video-info strong {
+    color: #38bdf8;
+}
+
+/* RIGHT SIDE PANEL */
+.right {
+    flex: 1;
+    background: linear-gradient(180deg, #0f172a 0%, #1a2447 100%);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 20px;
+    min-width: 380px;
+    gap: 12px;
+}
+
+.title {
+    font-size: 32px;
+    font-weight: 600;
+    background: linear-gradient(135deg, #38bdf8, #06b6d4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* SECTIONS */
+.section {
+    padding: 15px;
+    background: rgba(30, 41, 59, 0.7);
+    border-radius: 10px;
+    border-left: 4px solid #38bdf8;
+    flex-shrink: 0;
+}
+
+.section.morse {
+    border-left-color: #fbbf24;
+    background: rgba(45, 35, 0, 0.6);
+}
+
+.section.morse .section-title {
+    color: #fbbf24;
+}
+
+.section.sos {
+    border-left-color: #ef4444;
+    background: rgba(80, 20, 20, 0.8);
+}
+
+.section.sos .section-title {
+    color: #fca5a5;
+}
+
+.section.suggestions {
+    border-left-color: #10b981;
+    background: rgba(10, 50, 30, 0.6);
+}
+
+.section.suggestions .section-title {
+    color: #86efac;
+}
+
+.section-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    opacity: 0.9;
+    margin-bottom: 8px;
+    color: #38bdf8;
+    letter-spacing: 0.5px;
+}
+
+.display {
+    padding: 12px 14px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 8px;
+    word-break: break-word;
+    min-height: 35px;
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+}
+
+#typed-text {
+    font-size: 16px;
+    color: #38bdf8;
+    font-weight: 600;
+    min-height: 22px;
+}
+
+#morse-display {
+    font-size: 22px;
+    color: #fbbf24;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 3px;
+    font-weight: 600;
+    min-height: 30px;
+    text-shadow: 0 0 10px rgba(251, 191, 36, 0.3);
+}
+
+#final-text {
+    font-size: 14px;
+    color: #10b981;
+    font-weight: 500;
+    min-height: 20px;
+}
+
+#sos-status {
+    font-size: 12px;
+    color: #fca5a5;
+    font-weight: 600;
+}
+
+/* SUGGESTIONS GRID */
+.suggestions-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.suggestion-btn {
+    padding: 8px;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    transition: all 0.2s;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: 'Montserrat', sans-serif;
+    position: relative;
+    box-shadow: 0 0 0 2px transparent;
+}
+
+.suggestion-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+    background: linear-gradient(135deg, #059669, #047857);
+}
+
+.suggestion-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
+}
+
+/* Gaze hover state - when user is looking at it */
+.suggestion-btn.gaze-hovered {
+    border: 2px solid #fbbf24;
+    background: linear-gradient(135deg, #059669, #047857);
+    box-shadow: 0 0 15px rgba(251, 191, 36, 0.6);
+    transform: scale(1.05);
+}
+
+.suggestion-btn.gaze-hovered::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    background: rgba(251, 191, 36, 0.3);
+    border-radius: 4px;
+    animation: gazeFill 1.5s linear;
+}
+
+@keyframes gazeFill {
+    from {
+        width: 0%;
+    }
+    to {
+        width: 100%;
+    }
+}
+
+.empty-suggestions {
+    grid-column: 1 / -1;
+    text-align: center;
+    opacity: 0.5;
+    padding: 10px;
+    font-size: 12px;
+}
+
+/* BLINK GUIDE */
+.blink-guide {
+    background: rgba(20, 30, 48, 0.8);
+    border: 1px solid #64748b;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 11px;
+}
+
+.blink-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 8px;
+}
+
+.blink-icon {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, #38bdf8, #06b6d4);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 12px;
+    flex-shrink: 0;
+}
+
+.blink-description {
+    flex: 1;
+}
+
+.blink-action {
+    font-weight: 600;
+    color: #38bdf8;
+}
+
+.blink-item:last-child {
+    margin-bottom: 0;
+}
+
+/* CONTROLS */
+.controls {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.btn {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+    font-size: 11px;
+    font-family: 'Montserrat', sans-serif;
+}
+
+.btn-clear {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: white;
+}
+
+.btn-clear:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+}
+
+.btn-clear:active {
+    transform: translateY(0);
+}
+
+/* SOS INDICATOR */
+.sos-indicator {
+    display: none;
+    padding: 15px;
+    background: linear-gradient(135deg, #dc2626, #991b1b);
+    border-radius: 10px;
+    border: 2px solid #ef4444;
+    text-align: center;
+    animation: sosFlash 0.8s infinite;
+    margin-bottom: 5px;
+}
+
+.sos-indicator.active {
+    display: block;
+}
+
+.sos-text {
+    font-size: 16px;
+    font-weight: bold;
+    color: #fef2f2;
+    text-shadow: 0 0 10px rgba(239, 68, 68, 0.8);
+}
+
+@keyframes sosFlash {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.6;
+    }
+}
+
+/* SCROLLBAR */
+.right::-webkit-scrollbar {
+    width: 6px;
+}
+
+.right::-webkit-scrollbar-track {
+    background: rgba(30, 41, 59, 0.5);
+}
+
+.right::-webkit-scrollbar-thumb {
+    background: #38bdf8;
+    border-radius: 3px;
+}
+
+.right::-webkit-scrollbar-thumb:hover {
+    background: #06b6d4;
+}
+
+/* RESPONSIVE */
+@media (max-width: 1024px) {
+    .container {
+        flex-direction: column;
+    }
+    
+    .left {
+        flex: 1;
+        min-height: 50%;
+    }
+    
+    .right {
+        flex: 1;
+        min-width: auto;
+    }
+    
+    .suggestions-grid {
+        grid-template-columns: 1fr 1fr 1fr;
+    }
+    
+    .title {
+        font-size: 28px;
+    }
+}
+
+@media (max-width: 768px) {
+    .right {
+        padding: 15px;
+        gap: 10px;
+    }
+    
+    .section {
+        padding: 12px;
+    }
+    
+    .suggestions-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+    
+    .title {
+        font-size: 24px;
+    }
+    
+    .display {
+        font-size: 13px;
+    }
+    
+    #morse-display {
+        font-size: 18px;
+        letter-spacing: 2px;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    
+    <!-- VIDEO SECTION -->
+    <div class="left">
+        <div class="video-wrapper">
+            <img src="{{ url_for('video_feed') }}" id="video-frame" alt="Camera Feed">
+        </div>
+        
+        <div class="video-info">
+            <p><strong>🎯 Blink Instructions:</strong></p>
+            <p>🔵 Quick blink = DOT (•) - 150-400ms</p>
+            <p>🔶 Slow blink = DASH (–) - 400-1000ms</p>
+            <p>⏸️ Long hold = SPACE - 1-2s</p>
+            <p>⏹️ Very long = DELETE - 2s+</p>
+            <p style="margin-top: 8px; border-top: 1px solid rgba(56,189,248,0.3); padding-top: 8px;">
+                <strong>🆘 SOS GESTURE:</strong> Look UP (↑) for 2+ seconds to activate emergency alarm
+            </p>
+            <p style="margin-top: 8px; border-top: 1px solid rgba(56,189,248,0.3); padding-top: 8px;">
+                <strong>👁️ GAZE SELECT:</strong> Move cursor (via eye) to word suggestion and blink to select
+            </p>
+        </div>
+    </div>
+    
+    <!-- CONTROL PANEL -->
+    <div class="right">
+        
+        <div class="title">📱 Blink-To-Speak</div>
+        
+        <!-- INSTRUCTIONS (PROMINENT) -->
+        <div class="section" style="border-left-color: #06b6d4; background: rgba(6, 182, 212, 0.1); border: 2px solid rgba(6, 182, 212, 0.3);">
+            <div class="section-title" style="color: #06b6d4;">🎯 Quick Instructions</div>
+            <div style="font-size: 11px; line-height: 1.6; color: #e0f2fe;">
+                <div style="margin-bottom: 6px;"><strong>Blink Types:</strong></div>
+                <div>• <strong>Quick Blink (150-400ms)</strong> = DOT (•)</div>
+                <div>• <strong>Slow Blink (400-1000ms)</strong> = DASH (–)</div>
+                <div>• <strong>Long Hold (1-2s)</strong> = SPACE</div>
+                <div>• <strong>Very Long (2s+)</strong> = DELETE</div>
+                <div style="margin-top: 6px; border-top: 1px solid rgba(6,182,212,0.3); padding-top: 6px;">
+                    <strong>👁️ Eye Gaze:</strong> Move to word and blink to select
+                </div>
+            </div>
+        </div>
+        
+        <!-- SOS ALERT -->
+        <div class="sos-indicator" id="sos-alert">
+            <div class="sos-text">🚨 SOS ALARM ACTIVE 🚨</div>
+        </div>
+        
+        <!-- TYPED TEXT -->
+        <div class="section">
+            <div class="section-title">✏️ Typed Text</div>
+            <div class="display">
+                <div id="typed-text">(waiting for input)</div>
+            </div>
+        </div>
+        
+        <!-- MORSE CODE -->
+        <div class="section morse">
+            <div class="section-title">📡 Current Morse</div>
+            <div class="display">
+                <div id="morse-display">-</div>
+            </div>
+        </div>
+        
+        <!-- FINAL TEXT -->
+        <div class="section">
+            <div class="section-title">✅ Final Output</div>
+            <div class="display">
+                <div id="final-text">(no output yet)</div>
+            </div>
+        </div>
+        
+        <!-- SOS STATUS -->
+        <div class="section sos">
+            <div class="section-title">🚨 SOS Status</div>
+            <div id="sos-status">Ready</div>
+        </div>
+        
+        <!-- WORD SUGGESTIONS -->
+        <div class="section suggestions">
+            <div class="section-title">💡 Word Suggestions</div>
+            <div class="suggestions-grid" id="suggestions-container">
+                <div class="empty-suggestions">Loading suggestions...</div>
+            </div>
+        </div>
+        
+        <!-- BLINK GUIDE -->
+        <div class="section blink-guide">
+            <div style="font-weight: 600; color: #38bdf8; margin-bottom: 8px;">⌚ Blink Timing Guide</div>
+            <div class="blink-item">
+                <div class="blink-icon">•</div>
+                <div class="blink-description">
+                    <div class="blink-action">DOT</div>
+                    <div style="font-size: 10px; opacity: 0.7;">150-400ms</div>
+                </div>
+            </div>
+            <div class="blink-item">
+                <div class="blink-icon">–</div>
+                <div class="blink-description">
+                    <div class="blink-action">DASH</div>
+                    <div style="font-size: 10px; opacity: 0.7;">400-1000ms</div>
+                </div>
+            </div>
+            <div class="blink-item">
+                <div class="blink-icon">SP</div>
+                <div class="blink-description">
+                    <div class="blink-action">SPACE</div>
+                    <div style="font-size: 10px; opacity: 0.7;">1-2 seconds</div>
+                </div>
+            </div>
+            <div class="blink-item">
+                <div class="blink-icon">⌫</div>
+                <div class="blink-description">
+                    <div class="blink-action">DELETE</div>
+                    <div style="font-size: 10px; opacity: 0.7;">2+ seconds</div>
+                </div>
+            </div>
+            <div class="blink-item" style="margin-top: 12px; border-top: 1px solid rgba(100,116,139,0.3); padding-top: 8px;">
+                <div class="blink-icon">↑</div>
+                <div class="blink-description">
+                    <div class="blink-action">SOS ALARM</div>
+                    <div style="font-size: 10px; opacity: 0.7;">Look UP for 2+ sec</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- CONTROLS -->
+        <div class="controls">
+            <button class="btn" id="speak-btn" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed); color: white;">🔊 Speak</button>
+            <button class="btn btn-clear" id="clear-btn">🗑️ Clear Text</button>
+        </div>
+        
+    </div>
+
+</div>
+
+<script src="http://code.jquery.com/jquery-latest.js"></script>
+
+<script>
+$(document).ready(function() {
+    console.log("Page loaded, initializing SSE connection...");
+    
+    // Connect to server-sent events
+    if (!!window.EventSource) {
+        var source = new EventSource('/data_stream');
+        
+        source.onmessage = function(e) {
+            try {
+                var data = JSON.parse(e.data);
+                
+                // Update typed text
+                var typedText = data.typed_text || '(waiting for input)';
+                $('#typed-text').text(typedText);
+                console.log('📝 Typed:', typedText);
+                
+                // Update morse code display with live preview
+                var morseText = data.morse ? data.morse : '-';
+                var morseDisplay = morseText;
+                
+                // Add live translation preview if available
+                if (data.morse_preview) {
+                    morseDisplay += ' → ' + data.morse_preview;
+                    console.log('📡 Morse:', data.morse, '→ Preview:', data.morse_preview);
+                }
+                $('#morse-display').text(morseDisplay);
+                
+                // Update final text
+                $('#final-text').text(data.final || '(no output yet)');
+                
+                // Update SOS status
+                $('#sos-status').text(data.sos_status || 'Ready');
+                
+                // Update SOS indicator
+                if (data.sos_active) {
+                    $('#sos-alert').addClass('active');
+                } else {
+                    $('#sos-alert').removeClass('active');
+                }
+                
+                // Log suggestion status
+                if (data.suggestion_count > 0) {
+                    console.log('💡 Suggestions (' + data.suggestion_count + '):', data.suggestions);
+                }
+                
+                // Update suggestions with gaze feedback
+                updateSuggestions(data.suggestions || [], data.hovered_suggestion || -1, data.gaze_progress || 0);
+                
+            } catch(err) {
+                console.error('❌ Error parsing SSE data:', err, e.data);
+            }
+        };
+        
+        source.onerror = function(e) {
+            console.error('SSE Connection error:', e);
+            $('#typed-text').text('(connection error)');
+        };
+    } else {
+        console.error('EventSource not supported');
+    }
+    
+    // Track which suggestion button is under the cursor
+    var currentlyHoveredSuggestion = -1;
+    
+    // Update suggestions display with gaze feedback + mouse hover tracking
+    function updateSuggestions(suggestions, hoveredIndex, gazeProgress) {
+        var html = '';
+        if (suggestions && suggestions.length > 0) {
+            for (var i = 0; i < Math.min(suggestions.length, 8); i++) {
+                var word = suggestions[i];
+                var isHovered = (i === hoveredIndex);
+                var gazeClass = isHovered ? 'gaze-hovered' : '';
+                var gazeStyle = isHovered ? `style="--gaze-progress: ${gazeProgress}%;"` : '';
+                var dataHover = isHovered ? `data-gaze-progress="${gazeProgress}"` : '';
+                
+                // Properly escape the word for HTML and JavaScript contexts
+                var htmlEscapedWord = word
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+                
+                var jsEscapedWord = word
+                    .replace(/\\/g, '\\\\')
+                    .replace(/'/g, "\\'");
+                
+                html += `<button class="suggestion-btn ${gazeClass}" ${gazeStyle} ${dataHover} 
+                    data-index="${i}" 
+                    data-suggestion="${htmlEscapedWord}" 
+                    onmouseenter="onSuggestionHover(${i})" 
+                    onmouseleave="onSuggestionLeave()" 
+                    onclick="selectSuggestion('${jsEscapedWord}')" 
+                    title="${htmlEscapedWord}"
+                    >${htmlEscapedWord}</button>`;
+            }
+        } else {
+            html = '<div class="empty-suggestions">No suggestions - start typing with blinks</div>';
+        }
+        $('#suggestions-container').html(html);
+    }
+    
+    // When cursor hovers over a suggestion
+    window.onSuggestionHover = function(index) {
+        currentlyHoveredSuggestion = index;
+        var buttons = $('.suggestion-btn');
+        if (index >= 0 && index < buttons.length) {
+            var hoveredWord = $(buttons[index]).attr('data-suggestion');
+            console.log('👁️ Hovering suggestion index', index + ':', hoveredWord);
+        }
+        fetch('/set_hovered_suggestion/' + index, {method: 'POST'}).catch(err => {
+            console.error('Error setting hovered suggestion:', err);
+        });
+    };
+    
+    // When cursor leaves a suggestion
+    window.onSuggestionLeave = function() {
+        if (currentlyHoveredSuggestion >= 0) {
+            console.log('👁️ Left suggestion at index', currentlyHoveredSuggestion);
+        }
+        currentlyHoveredSuggestion = -1;
+        fetch('/set_hovered_suggestion/-1', {method: 'POST'}).catch(err => {
+            console.error('Error clearing hovered suggestion:', err);
+        });
+    };
+    
+    // Select suggestion
+    window.selectSuggestion = function(suggestionText) {
+        if (!suggestionText || typeof suggestionText !== 'string') {
+            console.error('❌ Invalid suggestion text:', suggestionText);
+            return;
+        }
+        console.log('✓ Selecting suggestion:', suggestionText);
+        
+        $.post('/select_suggestion_by_text', {suggestion: suggestionText}, function(data) {
+            if (data.status === 'success') {
+                console.log('✓✓ Successfully selected:', data.selected);
+                console.log('📝 New typed text:', data.typed_text);
+                console.log('💡 New suggestions:', data.new_suggestions);
+            } else {
+                console.error('❌ Error selecting suggestion:', data.message);
+                alert('Error selecting suggestion: ' + data.message);
+            }
+        }).fail(function(err) {
+            console.error('❌ AJAX request failed:', err);
+            alert('Failed to select suggestion. Check console for details.');
+        });
+    };
+    
+    // Clear text
+    $('#clear-btn').click(function() {
+        console.log("Clearing text...");
+        $.post('/clear_text', function(data) {
+            if (data.status === 'success') {
+                console.log('Text cleared');
+                $('#typed-text').text('(cleared)');
+                $('#morse-display').text('-');
+                $('#final-text').text('(no output yet)');
+                $('#suggestions-container').html('<div class="empty-suggestions">No suggestions</div>');
+            } else {
+                console.error('Error clearing text:', data.message);
+            }
+        }).fail(function(err) {
+            console.error('AJAX error:', err);
+        });
+    });
+});
+</script>
+
+</body>
+</html>

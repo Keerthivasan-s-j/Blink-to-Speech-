@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blink-To-Speak Enhanced Dashboard</title>
+    <link href="https://fonts.googleapis.com/css?family=Montserrat:400,600,700&family=JetBrains+Mono:400,600" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { width: 100%; height: 100%; overflow: hidden; }
+        body { font-family: 'Montserrat', sans-serif; background: linear-gradient(135deg, #1e3c72, #2a5298); color: white; }
+        .main-container { display: flex; height: 100vh; gap: 0; }
+        .left-panel { flex: 1.5; background: #111; position: relative; padding: 15px; display: flex; flex-direction: column; overflow: hidden; }
+        .video-wrapper { flex: 1; width: 100%; display: flex; justify-content: center; align-items: center; border-radius: 12px; overflow: hidden; background: #000; margin-bottom: 10px; }
+        .video-wrapper img { width: 100%; height: 100%; object-fit: contain; }
+        .video-info { font-size: 11px; background: rgba(0, 0, 0, 0.85); padding: 12px 15px; border-radius: 10px; backdrop-filter: blur(5px); border: 1px solid rgba(56, 189, 248, 0.3); line-height: 1.6; }
+        .video-info p { margin: 4px 0; }
+        .video-info strong { color: #38bdf8; }
+        .right-panel { flex: 1; background: linear-gradient(180deg, #0f172a 0%, #1a2447 100%); display: flex; flex-direction: column; overflow: hidden; min-width: 350px; border-left: 2px solid rgba(56, 189, 248, 0.2); }
+        .panel-header { padding: 15px 20px; background: rgba(10, 10, 20, 0.7); border-bottom: 2px solid rgba(56, 189, 248, 0.2); text-align: center; font-size: 24px; font-weight: 700; background: linear-gradient(135deg, #38bdf8, #06b6d4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .tab-buttons { display: flex; gap: 0; padding: 0; background: rgba(10, 10, 20, 0.5); border-bottom: 1px solid rgba(56, 189, 248, 0.1); }
+        .tab-btn { flex: 1; padding: 10px 12px; background: transparent; color: rgba(255, 255, 255, 0.6); border: none; border-bottom: 3px solid transparent; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.3s; text-transform: uppercase; letter-spacing: 0.5px; }
+        .tab-btn:hover { color: #38bdf8; border-bottom-color: rgba(56, 189, 248, 0.5); }
+        .tab-btn.active { color: #38bdf8; border-bottom-color: #38bdf8; }
+        .panel-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; padding: 20px; gap: 15px; }
+        .tab-content { display: none; flex: 1; flex-direction: column; gap: 15px; overflow-y: auto; }
+        .tab-content.active { display: flex; }
+        .section { padding: 15px; background: rgba(30, 41, 59, 0.7); border-radius: 10px; border-left: 4px solid #38bdf8; }
+        .section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; opacity: 0.9; margin-bottom: 8px; color: #38bdf8; letter-spacing: 0.5px; }
+        .display { padding: 12px 14px; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 8px; word-break: break-word; min-height: 35px; display: flex; align-items: center; font-size: 14px; }
+        #typed-text { font-size: 16px; color: #38bdf8; font-weight: 600; min-height: 22px; width: 100%; }
+        #morse-display { font-size: 18px; color: #fbbf24; font-family: 'JetBrains Mono', monospace; letter-spacing: 2px; font-weight: 600; }
+        .action-buttons { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+        .btn-action { padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; transition: all 0.3s; color: white; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
+        .btn-backspace { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .btn-backspace:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(245, 158, 11, 0.4); }
+        .btn-space { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+        .btn-space:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(6, 182, 212, 0.4); }
+        .btn-generate { background: linear-gradient(135deg, #10b981, #059669); }
+        .btn-generate:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4); }
+        .btn-sos { background: linear-gradient(135deg, #dc2626, #991b1b); animation: pulse-sos 1.5s infinite; }
+        .btn-sos:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(220, 38, 38, 0.6); }
+        .btn-sos.active { background: linear-gradient(135deg, #991b1b, #7f1d1d); box-shadow: 0 0 30px rgba(220, 38, 38, 0.8); }
+        @keyframes pulse-sos {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .suggestions-container { display: flex; flex-direction: column; gap: 10px; }
+        .word-suggestions { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6px; }
+        .suggestion-btn { padding: 8px; background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; border: 2px solid transparent; border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 600; transition: all 0.2s; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .suggestion-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4); }
+        .sentence-suggestions { display: grid; grid-template-columns: 1fr; gap: 6px; }
+        .sentence-btn { padding: 10px; background: linear-gradient(135deg, #8b5cf6, #7c3aed); color: white; border: 2px solid transparent; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.2s; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sentence-btn:hover { transform: translateX(4px); box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4); }
+        .voice-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .control-group { display: flex; flex-direction: column; gap: 5px; }
+        .control-label { font-size: 10px; font-weight: 600; text-transform: uppercase; color: rgba(255, 255, 255, 0.7); letter-spacing: 0.3px; }
+        .btn-secondary { padding: 10px; background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.2s; text-align: center; }
+        .btn-secondary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4); }
+        input[type="range"] { width: 100%; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.2); outline: none; -webkit-appearance: none; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #38bdf8; cursor: pointer; box-shadow: 0 0 8px rgba(56, 189, 248, 0.5); }
+        input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #38bdf8; cursor: pointer; border: none; box-shadow: 0 0 8px rgba(56, 189, 248, 0.5); }
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .stat-card { padding: 12px; background: rgba(30, 41, 59, 0.7); border-radius: 8px; border-left: 3px solid #38bdf8; text-align: center; }
+        .stat-value { font-size: 24px; font-weight: 700; color: #38bdf8; }
+        .stat-label { font-size: 10px; color: rgba(255, 255, 255, 0.6); text-transform: uppercase; margin-top: 4px; }
+        .chart-container { position: relative; height: 180px; margin: 10px 0; padding: 10px; background: rgba(20, 30, 50, 0.5); border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.2); }
+        
+        /* TEXT EDITOR STYLES */
+        .text-editor-container { display: flex; flex-direction: column; gap: 12px; }
+        .sentence-input-wrapper { display: flex; flex-direction: column; gap: 8px; }
+        .sentence-label { font-size: 12px; font-weight: 600; text-transform: uppercase; color: #38bdf8; letter-spacing: 0.3px; }
+        .sentence-input { 
+            width: 100%; 
+            padding: 12px 14px; 
+            background: rgba(15, 23, 42, 0.9); 
+            border: 2px solid rgba(56, 189, 248, 0.3); 
+            border-radius: 8px; 
+            color: white; 
+            font-size: 14px;
+            font-family: 'Montserrat', sans-serif;
+            resize: vertical;
+            min-height: 60px;
+            max-height: 120px;
+            transition: all 0.3s;
+        }
+        .sentence-input:focus { 
+            outline: none; 
+            border-color: #38bdf8; 
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.3); 
+            background: rgba(15, 23, 42, 0.95);
+        }
+        .input-stats { 
+            display: flex; 
+            justify-content: space-between; 
+            font-size: 11px; 
+            color: rgba(255, 255, 255, 0.6);
+            padding: 0 4px;
+        }
+        .correction-indicator { 
+            font-size: 11px; 
+            padding: 6px 10px; 
+            border-radius: 6px; 
+            background: rgba(251, 146, 60, 0.1); 
+            border: 1px solid rgba(251, 146, 60, 0.3);
+            color: #fb923c;
+            display: none;
+        }
+        .correction-indicator.active { display: block; }
+        .suggestions-section { display: flex; flex-direction: column; gap: 8px; }
+        .suggestions-header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #38bdf8;
+        }
+        .suggestions-list { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 4px;
+        }
+        .suggestion-item { 
+            padding: 10px 12px; 
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.15), rgba(6, 182, 212, 0.1));
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-size: 12px;
+            transition: all 0.2s;
+            text-align: center;
+            user-select: none;
+            position: relative;
+        }
+        .suggestion-item:hover { 
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(6, 182, 212, 0.2));
+            border-color: #38bdf8;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.2);
+        }
+        .suggestion-item.selected { 
+            background: linear-gradient(135deg, #38bdf8, #06b6d4);
+            border-color: #38bdf8;
+            color: #fff;
+            font-weight: 600;
+        }
+        .suggestion-item.used {
+            opacity: 0.4;
+            cursor: not-allowed;
+            background: rgba(100, 100, 100, 0.2);
+            border-color: rgba(100, 100, 100, 0.3);
+        }
+        .empty-suggestions { 
+            padding: 20px; 
+            text-align: center; 
+            color: rgba(255, 255, 255, 0.5); 
+            font-size: 12px;
+        }
+        .editor-actions { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr 1fr; 
+            gap: 8px;
+        }
+        .btn-editor { 
+            padding: 10px; 
+            border: none; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-size: 11px; 
+            font-weight: 600; 
+            transition: all 0.2s;
+            color: white;
+        }
+        .btn-clear-text { background: linear-gradient(135deg, #6366f1, #4f46e5); }
+        .btn-clear-text:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3); }
+        .btn-auto-correct { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .btn-auto-correct:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3); }
+        .btn-suggest-more { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+        .btn-suggest-more:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3); }
+        
+        @media (max-width: 900px) {
+            .main-container { flex-direction: column; }
+            .left-panel, .right-panel { flex: 1; min-width: auto; }
+            .word-suggestions { grid-template-columns: 1fr 1fr 1fr; }
+        }
+        
+        /* HOVER-TO-CLICK PROGRESS ANIMATON */
+        @keyframes dwell-progress {
+            from {
+                width: 0%;
+                opacity: 1;
+            }
+            to {
+                width: 100%;
+                opacity: 1;
+            }
+        }
+        
+        .dwell-progress-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #fbbf24, #f59e0b);
+            border-radius: 0 0 8px 0;
+            animation: none;
+            width: 0%;
+            transition: width 0.05s linear;
+        }
+        
+        .btn-action, .btn-secondary, .btn-editor, .suggestion-item, .suggestion-btn, .sentence-btn {
+            position: relative;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="left-panel">
+            <div class="video-wrapper">
+                <img id="video-stream" src="/video_feed" alt="Video Feed" />
+            </div>
+            <div class="video-info">
+                <p><strong>Status:</strong> <span id="status">Ready</span></p>
+                <p><strong>FPS:</strong> <span id="fps">30</span></p>
+                <p><strong>Text Length:</strong> <span id="text-length">0</span></p>
+                <p><strong>Words:</strong> <span id="word-count">0</span></p>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="panel-header">📱 Blink-To-Speak</div>
+
+            <div class="tab-buttons">
+                <button class="tab-btn active" data-tab="editor">📝 Editor</button>
+                <button class="tab-btn" data-tab="dashboard">📊 Dashboard</button>
+                <button class="tab-btn" data-tab="text-editor">✏️ Smart Editor</button>
+                <button class="tab-btn" data-tab="advanced">🔧 Advanced</button>
+            </div>
+
+            <!-- EDITOR TAB -->
+            <div id="editor-tab" class="tab-content active">
+                <div class="panel-content">
+                    <div class="section">
+                        <div class="section-title">📤 Speech Output</div>
+                        <div class="display">
+                            <span id="typed-text">Ready for input...</span>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">🔤 Current Morse</div>
+                        <div class="display">
+                            <span id="morse-display">—</span>
+                        </div>
+                    </div>
+
+                    <div class="action-buttons">
+                        <button class="btn-action btn-backspace" onclick="actionBackspace()">⌫ BACK</button>
+                        <button class="btn-action btn-space" onclick="actionSpace()">␣ SPACE</button>
+                        <button class="btn-action btn-generate" onclick="actionGenerate()">✓ ENTER</button>
+                    </div>
+
+                    <!-- EMERGENCY SOS SECTION -->
+                    <div class="section">
+                        <div class="section-title">🚨 Emergency SOS</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
+                            <button class="btn-action btn-sos" id="sos-button" onclick="toggleSOS()" style="grid-column: 1/-1;">
+                                🚨 ACTIVATE SOS
+                            </button>
+                        </div>
+                        <div style="font-size: 11px; background: rgba(220, 38, 38, 0.1); padding: 10px; border-radius: 6px; border-left: 3px solid #dc2626;">
+                            <p style="margin: 0 0 6px 0;"><strong>Trigger Mode:</strong> <span id="sos-trigger-mode">Triple Blink</span></p>
+                            <p style="margin: 0 0 6px 0;"><strong>Status:</strong> <span id="sos-status-indicator" style="color: #10b981;">Ready</span></p>
+                            <p style="margin: 0; font-size: 10px; opacity: 0.7;">Triple-blink to trigger automatically, or click button to activate manually</p>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">💡 Suggestions</div>
+                        <div class="suggestions-container" id="suggestions-container">
+                            <div style="opacity: 0.5; font-size: 12px;">Type to see suggestions...</div>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">🔊 Voice Controls</div>
+                        <div class="voice-controls">
+                            <button class="btn-secondary" onclick="speakText()">🔊 SPEAK</button>
+                            <div class="control-group">
+                                <label class="control-label">Speed</label>
+                                <input type="range" id="tts-rate" min="0.5" max="2.0" step="0.1" value="1.0" onchange="updateTTSRate()">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DASHBOARD TAB -->
+            <div id="dashboard-tab" class="tab-content">
+                <div class="panel-content">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-value" id="stat-chars">0</div>
+                            <div class="stat-label">Characters</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="stat-time">0:00</div>
+                            <div class="stat-label">Duration</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="stat-words">0</div>
+                            <div class="stat-label">Words</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="stat-gestures">0</div>
+                            <div class="stat-label">Gestures</div>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">📊 Character Frequency</div>
+                        <div class="chart-container">
+                            <canvas id="char-frequency-chart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">⚡ Activity Timeline</div>
+                        <div class="chart-container">
+                            <canvas id="activity-timeline-chart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">📁 Export</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                            <button class="btn-secondary" onclick="copyText()">📋 Copy</button>
+                            <button class="btn-secondary" onclick="downloadText()">💾 Download</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ADVANCED TAB -->
+            <!-- SMART TEXT EDITOR TAB -->
+            <div id="text-editor-tab" class="tab-content">
+                <div class="panel-content">
+                    <div class="text-editor-container">
+                        <!-- Sentence Input Section -->
+                        <div class="section">
+                            <div class="section-title">📝 Compose Your Message</div>
+                            <div class="sentence-input-wrapper">
+                                <textarea id="sentence-input" class="sentence-input" placeholder="Start typing or click suggestions to build your message..."></textarea>
+                                <div class="input-stats">
+                                    <span id="char-count">0 characters</span>
+                                    <span id="word-count">0 words</span>
+                                </div>
+                                <div id="correction-indicator" class="correction-indicator">
+                                    ⚠️ <span id="correction-text"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Suggestions Section -->
+                        <div class="section">
+                            <div class="suggestions-header">
+                                <span>💡 Smart Suggestions</span>
+                                <span id="suggestion-count" style="font-size: 10px; opacity: 0.7;">(0)</span>
+                            </div>
+                            <div id="suggestions-list" class="suggestions-list">
+                                <div class="empty-suggestions">Type to see suggestions...</div>
+                            </div>
+                        </div>
+
+                        <!-- Corrections Section -->
+                        <div class="section">
+                            <div class="suggestions-header">
+                                <span>✏️ Word Corrections</span>
+                                <span id="correction-count" style="font-size: 10px; opacity: 0.7;">(0)</span>
+                            </div>
+                            <div id="corrections-list" class="suggestions-list">
+                                <div class="empty-suggestions">No corrections needed</div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="editor-actions">
+                            <button class="btn-editor btn-clear-text" onclick="clearTextEditor()">🗑️ Clear</button>
+                            <button class="btn-editor btn-auto-correct" onclick="autoCorrectText()">✓ Correct</button>
+                            <button class="btn-editor btn-suggest-more" onclick="getMoreSuggestions()">⭐ More</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="advanced-tab" class="tab-content">
+                <div class="panel-content">
+                    <div class="section">
+                        <div class="section-title">✏️ Auto Correction</div>
+                        <button class="btn-secondary" onclick="autoCorrect()" style="width: 100%; margin-bottom: 8px;">Fix Errors</button>
+                        <div id="corrections-panel" style="font-size: 12px;"></div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">💬 Sentence Completion</div>
+                        <button class="btn-secondary" onclick="completeSentence()" style="width: 100%; margin-bottom: 8px;">Suggest Completion</button>
+                        <div id="completion-panel" style="font-size: 12px;"></div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">👁️ Eye Gaze Control</div>
+                        <button id="gaze-toggle-btn" class="btn-secondary" onclick="toggleGazeControl()" style="width: 100%; padding: 12px; font-size: 13px; font-weight: 600; background: linear-gradient(135deg, #ef4444, #dc2626);">
+                            👁️ Cursor Control: OFF
+                        </button>
+                        <div id="gaze-status" style="font-size: 11px; color: rgba(255,255,255,0.7); margin-top: 8px; padding: 8px; background: rgba(239,68,68,0.1); border-radius: 6px; border-left: 3px solid #ef4444;">
+                            <p style="margin: 0;"><strong>Status:</strong> <span id="gaze-status-text" style="color: #ef4444;">Disabled</span></p>
+                            <p style="margin: 4px 0 0 0; opacity: 0.8;">Click to enable cursor movement via eye tracking</p>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">⚙️ System Status</div>
+                        <div style="font-size: 12px; line-height: 1.8;">
+                            <p>✅ TTS Ready</p>
+                            <p>✅ NLP Engine Active</p>
+                            <p>✅ Analytics Running</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let appState = { typedText: 'Ready for input...', morse: '—', startTime: Date.now() };
+        let charChart, activityChart;
+
+        // Tab management
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        });
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabName + '-tab').classList.add('active');
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+            
+            // When switching to Smart Editor tab, restore content from storage
+            if (tabName === 'text-editor') {
+                const input = document.getElementById('sentence-input');
+                const saved = sessionStorage.getItem('smartEditor_content');
+                
+                // Restore if we have saved content and textarea is empty
+                if (saved && saved.length > 0 && input && input.value === '') {
+                    input.value = saved;
+                    textEditorManager.updateStats();
+                    console.log('✅ Smart Editor content restored on tab switch');
+                }
+            }
+        }
+
+        // Action handlers
+        function actionBackspace() {
+            fetch('/delete_char', { method: 'POST' })
+                .then(r => r.json())
+                .then(data => data.status === 'success' && updateDisplay(data));
+        }
+
+        function actionSpace() {
+            fetch('/add_space', { method: 'POST' })
+                .then(r => r.json())
+                .then(data => data.status === 'success' && updateDisplay(data));
+        }
+
+        function actionGenerate() {
+            fetch('/convert_morse', { method: 'POST' })
+                .then(r => r.json())
+                .then(data => data.status === 'success' && updateDisplay(data));
+        }
+
+        function speakText() {
+            const text = document.getElementById('typed-text').textContent;
+            if (!text || text === 'Ready for input...') return;
+            fetch('/speak_text', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text })
+            });
+        }
+
+        function copyText() {
+            const text = document.getElementById('typed-text').textContent;
+            if (!text || text === 'Ready for input...') return;
+            fetch('/copy_text', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text })
+            });
+        }
+
+        function downloadText() {
+            const text = document.getElementById('typed-text').textContent;
+            if (!text || text === 'Ready for input...') return;
+            fetch('/download_text', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text })
+            })
+            .then(r => r.blob())
+            .then(blob => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `text-${Date.now()}.txt`;
+                a.click();
+            });
+        }
+
+        function autoCorrect() {
+            const text = document.getElementById('typed-text').textContent;
+            if (!text || text === 'Ready for input...') {
+                document.getElementById('corrections-panel').innerHTML = '<p style="opacity: 0.5;">No text to correct</p>';
+                return;
+            }
+            fetch('/auto_correct', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text })
+            })
+            .then(r => r.json())
+            .then(data => {
+                let html = `<strong>Corrected:</strong> ${data.corrected}<br>`;
+                if (data.changes && data.changes.length > 0) {
+                    html += '<div style="margin-top: 8px;">';
+                    data.changes.forEach(change => {
+                        html += `<p><code>${change.original}</code> → <code>${change.corrected}</code></p>`;
+                    });
+                    html += '</div>';
+                } else {
+                    html += '<p style="opacity: 0.7; margin-top: 5px;">No errors found</p>';
+                }
+                document.getElementById('corrections-panel').innerHTML = html;
+            });
+        }
+
+        function completeSentence() {
+            const text = document.getElementById('typed-text').textContent;
+            if (!text || text === 'Ready for input...') {
+                document.getElementById('completion-panel').innerHTML = '<p style="opacity: 0.5;">Type some text first</p>';
+                return;
+            }
+            fetch('/complete_sentence', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text })
+            })
+            .then(r => r.json())
+            .then(data => {
+                let html = '';
+                if (data.completions && data.completions.length > 0) {
+                    data.completions.forEach(comp => {
+                        html += `<p style="margin: 5px 0;"><strong>${comp.completion}</strong></p>`;
+                    });
+                } else {
+                    html = '<p style="opacity: 0.5;">No completions available</p>';
+                }
+                document.getElementById('completion-panel').innerHTML = html;
+            });
+        }
+
+        function updateTTSRate() {
+            const rate = document.getElementById('tts-rate').value;
+            fetch(`/update_tts_rate/${rate}`, { method: 'POST' });
+        }
+
+        // Display update
+        function updateDisplay(data) {
+            // IMPORTANT: DO NOT TOUCH the Smart Editor textarea (id="sentence-input")
+            // It is completely independent and manages its own state
+            
+            if (data.text) {
+                const cleanText = data.text && data.text !== '' ? data.text : 'Ready for input...';
+                document.getElementById('typed-text').textContent = cleanText;
+                appState.typedText = cleanText;
+                updateStats();
+                updateSuggestions();
+            }
+            if (data.morse) {
+                document.getElementById('morse-display').textContent = data.morse || '—';
+                appState.morse = data.morse;
+            }
+        }
+
+        function updateStats() {
+            const text = appState.typedText;
+            const chars = text === 'Ready for input...' ? 0 : text.length;
+            const words = text === 'Ready for input...' ? 0 : text.trim().split(/\s+/).filter(w => w.length > 0).length;
+            const duration = Math.floor((Date.now() - appState.startTime) / 1000);
+            
+            document.getElementById('stat-chars').textContent = chars;
+            document.getElementById('stat-words').textContent = words;
+            document.getElementById('text-length').textContent = chars;
+            document.getElementById('word-count').textContent = words;
+            
+            const mins = Math.floor(duration / 60);
+            const secs = duration % 60;
+            document.getElementById('stat-time').textContent = `${mins}:${String(secs).padStart(2, '0')}`;
+            
+            updateCharFrequencyChart();
+        }
+
+        function updateSuggestions() {
+            const text = appState.typedText;
+            if (text === 'Ready for input...') {
+                document.getElementById('suggestions-container').innerHTML = '<div style="opacity: 0.5; font-size: 12px;">Type to see suggestions...</div>';
+                return;
+            }
+            
+            fetch('/get_suggestions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text })
+            })
+            .then(r => r.json())
+            .then(data => {
+                let html = '';
+                if (data.words && data.words.length > 0) {
+                    html += '<div style="margin-bottom: 8px;"><small style="opacity: 0.6;">WORDS</small></div>';
+                    html += '<div class="word-suggestions">';
+                    data.words.forEach(word => {
+                        html += `<button class="suggestion-btn" onclick="selectWord('${word}')">${word}</button>`;
+                    });
+                    html += '</div>';
+                }
+                if (data.sentences && data.sentences.length > 0) {
+                    html += '<div style="margin: 12px 0 8px 0;"><small style="opacity: 0.6;">SENTENCES</small></div>';
+                    html += '<div class="sentence-suggestions">';
+                    data.sentences.forEach(sentence => {
+                        html += `<button class="sentence-btn" onclick="selectSentence('${sentence.replace(/'/g, "\\'")}')">${sentence}</button>`;
+                    });
+                    html += '</div>';
+                }
+                if (!html) {
+                    html = '<div style="opacity: 0.5; font-size: 12px;">No suggestions available</div>';
+                }
+                document.getElementById('suggestions-container').innerHTML = html;
+            });
+        }
+
+        function selectWord(word) {
+            const currentText = appState.typedText === 'Ready for input...' ? '' : appState.typedText;
+            const newText = (currentText + ' ' + word).trim();
+            updateDisplay({ text: newText });
+        }
+
+        function selectSentence(sentence) {
+            updateDisplay({ text: sentence });
+        }
+
+        function updateCharFrequencyChart() {
+            const text = appState.typedText;
+            const freq = {};
+            for (let char of text.toLowerCase()) {
+                if (/[a-z]/.test(char)) {
+                    freq[char] = (freq[char] || 0) + 1;
+                }
+            }
+            const sorted = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 10);
+            
+            if (charChart && sorted.length > 0) {
+                charChart.data.labels = sorted.map(e => e[0].toUpperCase());
+                charChart.data.datasets[0].data = sorted.map(e => e[1]);
+                charChart.update();
+            }
+        }
+
+        // SSE streaming
+        const eventSource = new EventSource('/data_stream');
+        eventSource.onmessage = (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                
+                // IMPORTANT: Only update main editor, never touch Smart Editor textarea
+                if (data.typed_text) {
+                    updateDisplay({ text: data.typed_text, morse: data.morse || '—' });
+                }
+                
+                // Update SOS status
+                if (data.sos_status) {
+                    updateSOSStatus(data.sos_status);
+                }
+            } catch (e) {}
+        };
+
+        // SOS EMERGENCY FUNCTIONS
+        let sosActive = false;
+
+        function toggleSOS() {
+            if (sosActive) {
+                deactivateSOS();
+            } else {
+                activateSOS();
+            }
+        }
+
+        function activateSOS() {
+            fetch('/sos/activate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ continuous: true })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    sosActive = true;
+                    const sosBtn = document.getElementById('sos-button');
+                    sosBtn.classList.add('active');
+                    sosBtn.textContent = '🚨 SOS ACTIVE - CLICK TO STOP 🚨';
+                    document.getElementById('sos-status-indicator').textContent = '🚨 ACTIVE';
+                    document.getElementById('sos-status-indicator').style.color = '#dc2626';
+                    console.log('SOS activated');
+                }
+            });
+        }
+
+        function deactivateSOS() {
+            fetch('/sos/deactivate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    sosActive = false;
+                    const sosBtn = document.getElementById('sos-button');
+                    sosBtn.classList.remove('active');
+                    sosBtn.textContent = '🚨 ACTIVATE SOS';
+                    document.getElementById('sos-status-indicator').textContent = 'Ready';
+                    document.getElementById('sos-status-indicator').style.color = '#10b981';
+                    console.log('SOS deactivated');
+                }
+            });
+        }
+
+        function updateSOSStatus(sosStatus) {
+            if (sosStatus.startsWith('🚨')) {
+                sosActive = true;
+                const sosBtn = document.getElementById('sos-button');
+                sosBtn.classList.add('active');
+                sosBtn.textContent = '🚨 SOS ACTIVE - CLICK TO STOP 🚨';
+                document.getElementById('sos-status-indicator').textContent = '🚨 ACTIVE';
+                document.getElementById('sos-status-indicator').style.color = '#dc2626';
+            } else {
+                sosActive = false;
+                const sosBtn = document.getElementById('sos-button');
+                sosBtn.classList.remove('active');
+                sosBtn.textContent = '🚨 ACTIVATE SOS';
+                document.getElementById('sos-status-indicator').textContent = sosStatus;
+                document.getElementById('sos-status-indicator').style.color = '#10b981';
+            }
+        }
+
+        function setSOSTriggerMode(mode) {
+            fetch(`/sos/set_trigger_mode/${mode}`, { method: 'POST' })
+            .then(r => r.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    const modeDisplay = mode === 'triple_blink' ? 'Triple Blink' : 
+                                       mode === 'upward_gaze' ? 'Upward Gaze' : 'Extreme Motion';
+                    document.getElementById('sos-trigger-mode').textContent = modeDisplay;
+                    console.log(`SOS trigger mode set to: ${mode}`);
+                }
+            });
+        }
+
+        function setSOSAlarmPattern(pattern) {
+            fetch(`/sos/set_alarm_pattern/${pattern}`, { method: 'POST' })
+            .then(r => r.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    console.log(`Alarm pattern set to: ${pattern}`);
+                }
+            });
+        }
+
+        // Chart initialization
+        function initCharts() {
+            const ctxChar = document.getElementById('char-frequency-chart');
+            if (ctxChar) {
+                charChart = new Chart(ctxChar, {
+                    type: 'bar',
+                    data: { labels: ['A', 'B', 'C'], datasets: [{ label: 'Frequency', data: [0, 0, 0], backgroundColor: 'rgba(56, 189, 248, 0.6)', borderColor: 'rgba(56, 189, 248, 1)', borderWidth: 2 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255, 255, 255, 0.1)' }, ticks: { color: 'rgba(255, 255, 255, 0.7)' } }, x: { grid: { display: false }, ticks: { color: 'rgba(255, 255, 255, 0.7)' } } } }
+                });
+            }
+            const ctxActivity = document.getElementById('activity-timeline-chart');
+            if (ctxActivity) {
+                activityChart = new Chart(ctxActivity, {
+                    type: 'line',
+                    data: { labels: ['0s'], datasets: [{ label: 'Characters', data: [0], borderColor: 'rgba(56, 189, 248, 1)', backgroundColor: 'rgba(56, 189, 248, 0.1)', tension: 0.4, fill: true }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255, 255, 255, 0.1)' }, ticks: { color: 'rgba(255, 255, 255, 0.7)' } }, x: { grid: { color: 'rgba(255, 255, 255, 0.1)' }, ticks: { color: 'rgba(255, 255, 255, 0.7)' } } } }
+                });
+            }
+        }
+
+        window.addEventListener('load', () => {
+            initCharts();
+            updateStats();
+            setInterval(updateStats, 1000);
+            
+            // Initialize Smart Editor with IMMEDIATE protection
+            textEditorManager.initSmartEditor();
+            
+            // Initialize gaze control status
+            updateGazeControlStatus();
+        });
+
+        // ============= SMART EDITOR - COMPLETE ISOLATION =============
+        const textEditorManager = {
+            init() {
+                // Main textEditorManager already initialized below
+            },
+
+            initSmartEditor() {
+                const textarea = document.getElementById('sentence-input');
+                if (!textarea) return;
+
+                const storageKey = 'smartEditor_content';
+                
+                // Restore on load
+                const saved = sessionStorage.getItem(storageKey);
+                if (saved) {
+                    textarea.value = saved;
+                    this.updateStats();
+                }
+
+                // IMMEDIATE save on every keystroke (NO debounce)
+                textarea.addEventListener('input', (e) => {
+                    const content = textarea.value;
+                    sessionStorage.setItem(storageKey, content);
+                    textEditorManager.updateStats();
+                    textEditorManager.onInputChange();
+                });
+
+                // Restore on focus (if somehow lost)
+                textarea.addEventListener('focus', () => {
+                    const saved = sessionStorage.getItem(storageKey);
+                    if (saved && saved.length > 0 && textarea.value !== saved) {
+                        console.log('✅ Smart Editor restored on focus');
+                        textarea.value = saved;
+                        textEditorManager.updateStats();
+                    }
+                });
+
+                // Save on blur
+                textarea.addEventListener('blur', () => {
+                    sessionStorage.setItem(storageKey, textarea.value);
+                    textEditorManager.detectCorrections();
+                });
+
+                // Ultra-aggressive recovery every 200ms
+                setInterval(() => {
+                    const saved = sessionStorage.getItem(storageKey);
+                    if (saved && saved.length > 0 && textarea.value === '') {
+                        console.log('🚨 Smart Editor was CLEARED! Restoring from backup...');
+                        textarea.value = saved;
+                        textEditorManager.updateStats();
+                    }
+                }, 200);
+
+                console.log('✅ Smart Editor initialized with complete isolation');
+            },
+
+            usedSuggestions: new Set(),
+            usedCorrections: new Set(),
+            suggestionTimeout: null,
+            correctionTimeout: null,
+
+            updateStats() {
+                const input = document.getElementById('sentence-input');
+                if (input) {
+                    const text = input.value;
+                    document.getElementById('char-count').textContent = text.length + ' characters';
+                    document.getElementById('word-count').textContent = (text.split(/\s+/).filter(w => w.length > 0).length) + ' words';
+                }
+            },
+
+            onInputChange() {
+                clearTimeout(this.suggestionTimeout);
+                this.suggestionTimeout = setTimeout(() => this.updateSuggestions(), 300);
+            },
+
+            updateSuggestions() {
+                const text = document.getElementById('sentence-input').value.trim();
+                if (text.length < 2) {
+                    document.getElementById('suggestions-list').innerHTML = '<div class="empty-suggestions">Type to see suggestions...</div>';
+                    document.getElementById('suggestion-count').textContent = '(0)';
+                    return;
+                }
+
+                fetch(`/get_suggestions?text=${encodeURIComponent(text)}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.suggestions && data.suggestions.length > 0) {
+                            const filtered = data.suggestions.filter(s => !this.usedSuggestions.has(s));
+                            this.renderSuggestions(filtered);
+                            document.getElementById('suggestion-count').textContent = `(${filtered.length})`;
+                        } else {
+                            document.getElementById('suggestions-list').innerHTML = '<div class="empty-suggestions">No suggestions available</div>';
+                            document.getElementById('suggestion-count').textContent = '(0)';
+                        }
+                    })
+                    .catch(err => console.error('Error fetching suggestions:', err));
+            },
+
+            renderSuggestions(suggestions) {
+                const container = document.getElementById('suggestions-list');
+                container.innerHTML = '';
+                
+                suggestions.forEach((suggestion, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'suggestion-item';
+                    item.textContent = suggestion;
+                    item.onclick = () => this.selectSuggestion(suggestion, item);
+                    
+                    if (this.usedSuggestions.has(suggestion)) {
+                        item.classList.add('used');
+                    }
+                    
+                    container.appendChild(item);
+                });
+            },
+
+            selectSuggestion(suggestion, element) {
+                const input = document.getElementById('sentence-input');
+                const currentText = input.value.trim();
+                
+                // Avoid duplicates: check if suggestion already exists in text
+                const words = currentText.split(/\s+/);
+                if (words.includes(suggestion)) {
+                    element.classList.add('used');
+                    this.usedSuggestions.add(suggestion);
+                    return;
+                }
+                
+                // Add suggestion to text
+                input.value = currentText ? currentText + ' ' + suggestion : suggestion;
+                input.value += ' ';
+                
+                // Mark as used
+                element.classList.add('used');
+                this.usedSuggestions.add(suggestion);
+                
+                // Save immediately to storage
+                sessionStorage.setItem('smartEditor_content', input.value);
+                
+                // Update stats and refresh
+                this.updateStats();
+                setTimeout(() => this.updateSuggestions(), 100);
+            },
+
+            detectCorrections() {
+                const text = document.getElementById('sentence-input').value.trim();
+                if (text.length < 2) {
+                    document.getElementById('corrections-list').innerHTML = '<div class="empty-suggestions">No corrections needed</div>';
+                    document.getElementById('correction-count').textContent = '(0)';
+                    return;
+                }
+
+                fetch(`/detect_corrections?text=${encodeURIComponent(text)}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.corrections && data.corrections.length > 0) {
+                            this.renderCorrections(data.corrections);
+                            document.getElementById('correction-count').textContent = `(${data.corrections.length})`;
+                            
+                            // Show indicator
+                            const indicator = document.getElementById('correction-indicator');
+                            indicator.classList.add('active');
+                            document.getElementById('correction-text').textContent = 
+                                `${data.corrections.length} possible correction${data.corrections.length !== 1 ? 's' : ''} found`;
+                        } else {
+                            document.getElementById('corrections-list').innerHTML = '<div class="empty-suggestions">No corrections needed</div>';
+                            document.getElementById('correction-count').textContent = '(0)';
+                            document.getElementById('correction-indicator').classList.remove('active');
+                        }
+                    })
+                    .catch(err => console.error('Error detecting corrections:', err));
+            },
+
+            renderCorrections(corrections) {
+                const container = document.getElementById('corrections-list');
+                container.innerHTML = '';
+                
+                corrections.forEach(correction => {
+                    const item = document.createElement('div');
+                    item.className = 'suggestion-item';
+                    item.style.display = 'flex';
+                    item.style.justifyContent = 'space-between';
+                    item.style.alignItems = 'center';
+                    item.style.padding = '8px';
+                    
+                    const text = document.createElement('span');
+                    text.textContent = `${correction.original} → ${correction.corrected}`;
+                    text.style.flex = '1';
+                    text.style.fontSize = '11px';
+                    
+                    const btn = document.createElement('button');
+                    btn.textContent = 'Apply';
+                    btn.style.padding = '4px 8px';
+                    btn.style.background = '#38bdf8';
+                    btn.style.color = 'white';
+                    btn.style.border = 'none';
+                    btn.style.borderRadius = '4px';
+                    btn.style.cursor = 'pointer';
+                    btn.style.fontSize = '10px';
+                    btn.style.fontWeight = '600';
+                    btn.onclick = () => this.applyCorrection(correction.original, correction.corrected);
+                    
+                    item.appendChild(text);
+                    item.appendChild(btn);
+                    container.appendChild(item);
+                });
+            },
+
+            applyCorrection(original, corrected) {
+                const input = document.getElementById('sentence-input');
+                const regex = new RegExp('\\b' + original + '\\b', 'gi');
+                input.value = input.value.replace(regex, corrected);
+                
+                // Save immediately to storage
+                sessionStorage.setItem('smartEditor_content', input.value);
+                
+                // Update stats and refresh
+                this.updateStats();
+                this.onInputChange();
+                
+                // Mark as applied
+                this.usedCorrections.add(original);
+            }
+        };
+
+        // ============= TEXT EDITOR BUTTON HANDLERS =============
+        function clearTextEditor() {
+            document.getElementById('sentence-input').value = '';
+            document.getElementById('suggestions-list').innerHTML = '<div class="empty-suggestions">Type to see suggestions...</div>';
+            document.getElementById('corrections-list').innerHTML = '<div class="empty-suggestions">No corrections needed</div>';
+            document.getElementById('char-count').textContent = '0 characters';
+            document.getElementById('word-count').textContent = '0 words';
+            document.getElementById('suggestion-count').textContent = '(0)';
+            document.getElementById('correction-count').textContent = '(0)';
+            document.getElementById('correction-indicator').classList.remove('active');
+            textEditorManager.usedSuggestions.clear();
+            textEditorManager.usedCorrections.clear();
+            
+            // Clear storage
+            sessionStorage.removeItem('smartEditor_content');
+        }
+
+        function autoCorrectText() {
+            const corrections = document.getElementById('corrections-list').querySelectorAll('.suggestion-item');
+            if (corrections.length === 0) {
+                alert('No corrections needed');
+                return;
+            }
+            
+            // Apply first correction
+            const firstCorrection = corrections[0];
+            const button = firstCorrection.querySelector('button');
+            if (button) {
+                button.click();
+            }
+        }
+
+        function getMoreSuggestions() {
+            const input = document.getElementById('sentence-input');
+            if (input.value.trim().length === 0) {
+                alert('Type some text first to get suggestions');
+                return;
+            }
+            
+            textEditorManager.updateSuggestions();
+        }
+
+        // ============= GAZE CONTROL FUNCTIONS =============
+        function toggleGazeControl() {
+            fetch('/toggle_gaze_control', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    updateGazeControlStatus();
+                    console.log(`✅ Gaze control ${data.message}`);
+                } else {
+                    console.error('Error toggling gaze control:', data.message);
+                }
+            })
+            .catch(err => console.error('Error:', err));
+        }
+
+        function updateGazeControlStatus() {
+            fetch('/get_gaze_control_status')
+                .then(r => r.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        const isEnabled = data.gaze_control_enabled;
+                        const btn = document.getElementById('gaze-toggle-btn');
+                        const statusText = document.getElementById('gaze-status-text');
+                        
+                        if (isEnabled) {
+                            btn.textContent = '👁️ Cursor Control: ON';
+                            btn.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+                            statusText.textContent = 'Enabled - Eye gaze controls cursor movement';
+                            statusText.style.color = '#10b981';
+                        } else {
+                            btn.textContent = '👁️ Cursor Control: OFF';
+                            btn.style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+                            statusText.textContent = 'Disabled - Eye gaze cursor is inactive';
+                            statusText.style.color = '#ef4444';
+                        }
+                    }
+                })
+                .catch(err => console.error('Error updating gaze status:', err));
+        }
+
+        // ============= HOVER-TO-CLICK FUNCTIONALITY (2 SECOND DWELL) =============
+        class HoverClickManager {
+            constructor() {
+                this.dwellTime = 2000; // 2 seconds
+                this.activeButton = null;
+                this.hoverTimeout = null;
+                this.progressInterval = null;
+                this.startTime = null;
+                this.selectors = [
+                    '.btn-action',
+                    '.btn-secondary', 
+                    '.btn-editor',
+                    '.suggestion-item',
+                    '.suggestion-btn',
+                    '.sentence-btn',
+                    '.tab-btn'
+                ];
+                this.init();
+            }
+
+            init() {
+                this.selectors.forEach(selector => {
+                    document.addEventListener('mouseover', (e) => {
+                        if (e.target.matches(selector)) {
+                            this.onHoverStart(e.target);
+                        }
+                    }, true);
+
+                    document.addEventListener('mouseout', (e) => {
+                        if (e.target.matches(selector)) {
+                            this.onHoverEnd(e.target);
+                        }
+                    }, true);
+                });
+            }
+
+            onHoverStart(button) {
+                if (this.activeButton === button) return; // Already tracking
+
+                // Clear any previous tracking
+                this.onHoverEnd(this.activeButton);
+
+                this.activeButton = button;
+                this.startTime = Date.now();
+                
+                // Create progress bar
+                let progressBar = button.querySelector('.dwell-progress-bar');
+                if (!progressBar) {
+                    progressBar = document.createElement('div');
+                    progressBar.className = 'dwell-progress-bar';
+                    button.appendChild(progressBar);
+                }
+
+                // Update progress bar smoothly
+                this.progressInterval = setInterval(() => {
+                    const elapsed = Date.now() - this.startTime;
+                    const progress = (elapsed / this.dwellTime) * 100;
+                    progressBar.style.width = Math.min(progress, 100) + '%';
+
+                    // Auto-click when dwell time reaches
+                    if (elapsed >= this.dwellTime) {
+                        this.autoClick(button);
+                        this.onHoverEnd(button);
+                    }
+                }, 30);
+            }
+
+            onHoverEnd(button) {
+                if (!button) return;
+
+                if (this.progressInterval) {
+                    clearInterval(this.progressInterval);
+                    this.progressInterval = null;
+                }
+
+                const progressBar = button.querySelector('.dwell-progress-bar');
+                if (progressBar) {
+                    progressBar.style.width = '0%';
+                }
+
+                this.activeButton = null;
+                this.startTime = null;
+            }
+
+            autoClick(button) {
+                // Trigger click with visual effect
+                button.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    button.style.transform = '';
+                }, 150);
+
+                // Execute the button's onclick or trigger click event
+                if (button.onclick) {
+                    try {
+                        button.onclick({});
+                    } catch (e) {
+                        console.error('Error executing button click:', e);
+                    }
+                } else {
+                    button.click();
+                }
+
+                // Audio feedback
+                try {
+                    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.value = 800;
+                    oscillator.type = 'sine';
+                    
+                    gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                    
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.1);
+                } catch (e) {
+                    // Audio not available, continue silently
+                }
+            }
+        }
+
+        // Initialize hover-to-click on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            new HoverClickManager();
+        });
+    </script>
+</body>
+</html>
